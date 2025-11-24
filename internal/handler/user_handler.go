@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"library/internal/middleware"
 	"library/internal/service"
 	"net/http"
 
@@ -27,6 +28,6 @@ func (h *UserHandler) GetUsersWithRoles(c *gin.Context) {
 	})
 }
 
-func RegisterUserRoutes(api *gin.RouterGroup, userHandler *UserHandler) {
-	api.GET("/users", userHandler.GetUsersWithRoles)
+func RegisterUserRoutes(api *gin.RouterGroup, userHandler *UserHandler, rbacService service.RBACService) {
+	api.GET("/users", middleware.RequireAccess(rbacService, "view_users"), userHandler.GetUsersWithRoles)
 }

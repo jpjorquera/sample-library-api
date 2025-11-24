@@ -17,6 +17,7 @@ type Config struct {
 	DatabaseHost     string
 	DatabasePort     string
 	DatabaseName     string
+	JWTSecret        string
 }
 
 func LoadConfig() *Config {
@@ -40,6 +41,7 @@ func LoadConfig() *Config {
 		DatabaseHost:     dbHost,
 		DatabasePort:     dbPort,
 		DatabaseName:     dbName,
+		JWTSecret:        getEnv("JWT_SECRET", "your-secret-key"),
 	}
 }
 

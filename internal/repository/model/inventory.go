@@ -13,3 +13,7 @@ type Inventory struct {
 	// Relationships
 	Book Book `gorm:"foreignKey:BookID;constraint:OnDelete:CASCADE" json:"book,omitempty"`
 }
+
+func (Inventory) TableName() string {
+	return "inventory"
+}

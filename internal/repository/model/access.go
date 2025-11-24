@@ -16,3 +16,7 @@ type Access struct {
 	// Relationships
 	RoleAccess []RoleAccess `gorm:"foreignKey:AccessID" json:"role_access,omitempty"`
 }
+
+func (Access) TableName() string {
+	return "access"
+}

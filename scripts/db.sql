@@ -93,7 +93,8 @@ CREATE TABLE library.role_access (
 -- Insert mock data
 INSERT INTO library.roles (role_name) VALUES
     ('librarian'),
-    ('user')
+    ('user'),
+    ('guest')
 ON CONFLICT (role_name) DO NOTHING;
 
 INSERT INTO library.users (name, email, role_id) VALUES
@@ -113,3 +114,33 @@ INSERT INTO library.inventory (book_id, quantity) VALUES
     ((SELECT id FROM library.books WHERE title = '1984'), 2),
     ((SELECT id FROM library.books WHERE title = 'El Principito'), 5)
 ON CONFLICT (book_id) DO NOTHING;
+
+-- Insert access permissions
+INSERT INTO library.access (access_name) VALUES
+    ('view_users'),
+    ('create_book'),
+    ('update_book'),
+    ('delete_book'),
+    ('view_loans'),
+    ('return_loan')
+ON CONFLICT (access_name) DO NOTHING;
+
+-- Assign access permissions to roles
+-- Librarian gets all permissions
+INSERT INTO library.role_access (role_id, access_id) VALUES
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'view_users')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'create_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'update_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'delete_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'view_loans'))
+ON CONFLICT (role_id, access_id) DO NOTHING;
+
+-- User gets limited permissions
+INSERT INTO library.role_access (role_id, access_id) VALUES
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'view_users'))
+ON CONFLICT (role_id, access_id) DO NOTHING;
+
+-- Guest gets minimal permissions (for public routes)
+INSERT INTO library.role_access (role_id, access_id) VALUES
+    ((SELECT id FROM library.roles WHERE role_name = 'guest'), (SELECT id FROM library.access WHERE access_name = 'view_users'))
+ON CONFLICT (role_id, access_id) DO NOTHING;

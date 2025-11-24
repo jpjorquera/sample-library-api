@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"library/internal/config"
 	"library/internal/handler"
+	"library/internal/middleware"
 	"library/internal/repository"
 	"library/internal/service"
 
@@ -23,18 +24,21 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	// Register non-API routes (health checks, etc.)
 	handler.RegisterHealthRoutes(r)
 
-	// Create centralized API route group
-	api := r.Group("/api")
-
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
+	rbacRepo := repository.NewRBACRepository(db)
 
 	// Initialize services
 	userService := service.NewUserService(userRepo)
+	rbacService := service.NewRBACService(rbacRepo)
+	jwtService := service.NewJWTService(cfg.JWTSecret)
+
+	api := r.Group("/api")
+	api.Use(middleware.AuthMiddleware(jwtService))
 
 	// Initialize handlers and register API routes
 	userHandler := handler.NewUserHandler(userService)
-	handler.RegisterUserRoutes(api, userHandler)
+	handler.RegisterUserRoutes(api, userHandler, rbacService)
 
 	return &Server{
 		engine: r,
