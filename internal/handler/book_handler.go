@@ -100,6 +100,10 @@ func (h *BookHandler) DeleteBook(c *gin.Context) {
 			ErrNotFound.Respond(c)
 			return
 		}
+		if err == service.ErrCannotDeleteBook {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		ErrServer.Respond(c)
 		return
 	}

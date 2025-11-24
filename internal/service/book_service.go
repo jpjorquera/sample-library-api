@@ -102,6 +102,15 @@ func (s *bookService) DeleteBook(id uint) error {
 		return ErrDatabase
 	}
 
+	activeLoans, err := s.bookRepo.CountActiveLoans(id)
+	if err != nil {
+		return ErrDatabase
+	}
+
+	if activeLoans > 0 {
+		return ErrCannotDeleteBook
+	}
+
 	err = s.bookRepo.Delete(id)
 	if err != nil {
 		return ErrDatabase
