@@ -1,0 +1,44 @@
+# Test files
+*_test.go
+*_test_test.go
+
+# Documentation
+README.md
+docs/
+*.md
+
+# Development files
+.env
+.env.local
+.env.*.local
+nginx.dev.conf
+
+# Build artifacts
+tmp/
+*.log
+*.out
+server
+main
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Scripts (not needed in production image)
+scripts/
+
+# Coverage reports
+coverage.out
+coverage.html
