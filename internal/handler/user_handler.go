@@ -100,8 +100,75 @@ func (h *UserHandler) ReturnLoan(c *gin.Context) {
 	})
 }
 
+type LendLoanRequest struct {
+	ToUserID uint `json:"to_user_id" binding:"required"`
+}
+
+func (h *UserHandler) LendLoan(c *gin.Context) {
+	loanIDParam := c.Param("id")
+	loanID, err := strconv.ParseUint(loanIDParam, 10, 32)
+	if err != nil {
+		ErrBadRequest.Respond(c)
+		return
+	}
+
+	var req LendLoanRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ErrBadRequest.Respond(c)
+		return
+	}
+
+	userID, exists := c.Get(middleware.UserIDKey)
+	if !exists {
+		ErrUnauthorized.Respond(c)
+		return
+	}
+
+	userIDUint, ok := userID.(uint)
+	if !ok {
+		ErrServer.Respond(c)
+		return
+	}
+
+	// Verify target user exists
+	_, err = h.userService.GetUserByID(req.ToUserID)
+	if err != nil {
+		if err == service.ErrNotFound {
+			ErrNotFound.Respond(c)
+			return
+		}
+		ErrServer.Respond(c)
+		return
+	}
+
+	loan, err := h.loanService.LendLoan(uint(loanID), userIDUint, req.ToUserID)
+	if err != nil {
+		if err == service.ErrNotFound {
+			ErrNotFound.Respond(c)
+			return
+		}
+		if err == service.ErrForbidden {
+			ErrForbidden.Respond(c)
+			return
+		}
+		if err == service.ErrAlreadyReturned ||
+			err == service.ErrOnlyBorrowedCanBeLent ||
+			err == service.ErrCannotLendToSelf {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		ErrServer.Respond(c)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"loan": loan,
+	})
+}
+
 func RegisterUserRoutes(api *gin.RouterGroup, userHandler *UserHandler, rbacService service.RBACService) {
 	api.GET("/users", middleware.RequireAccess(rbacService, "view_users"), userHandler.GetUsersWithRoles)
 	api.GET("/users/me/loans", middleware.RequireAccess(rbacService, "view_own_book_loans"), userHandler.GetMyLoans)
 	api.POST("/users/me/loans/:id/return", middleware.RequireAccess(rbacService, "return_own_loan"), userHandler.ReturnLoan)
+	api.POST("/users/me/loans/:id/lend", middleware.RequireAccess(rbacService, "lend_own_book"), userHandler.LendLoan)
 }
