@@ -8,6 +8,7 @@ import (
 	"library/internal/repository"
 	"library/internal/service"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -20,6 +21,13 @@ type Server struct {
 func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	r := gin.Default()
 	r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+
+	corsConfig := cors.DefaultConfig()
+	corsConfig.AllowOrigins = []string{cfg.CORSOrigin}
+	corsConfig.AllowCredentials = true
+	corsConfig.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
+	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
+	r.Use(cors.New(corsConfig))
 
 	// Register non-API routes (health checks, etc.)
 	handler.RegisterHealthRoutes(r)
@@ -38,7 +46,7 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	jwtService := service.NewJWTService(cfg.JWTSecret)
 
 	// Initialize handlers
-	authHandler := handler.NewAuthHandler(userService, jwtService)
+	authHandler := handler.NewAuthHandler(userService, jwtService, cfg.CookieSecure)
 	userHandler := handler.NewUserHandler(userService, loanService)
 	bookHandler := handler.NewBookHandler(bookService)
 

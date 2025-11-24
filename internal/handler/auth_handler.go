@@ -10,14 +10,16 @@ import (
 )
 
 type AuthHandler struct {
-	userService service.UserService
-	jwtService  service.JWTService
+	userService  service.UserService
+	jwtService   service.JWTService
+	cookieSecure bool
 }
 
-func NewAuthHandler(userService service.UserService, jwtService service.JWTService) *AuthHandler {
+func NewAuthHandler(userService service.UserService, jwtService service.JWTService, cookieSecure bool) *AuthHandler {
 	return &AuthHandler{
-		userService: userService,
-		jwtService:  jwtService,
+		userService:  userService,
+		jwtService:   jwtService,
+		cookieSecure: cookieSecure,
 	}
 }
 
@@ -61,8 +63,8 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		int(24*time.Hour.Seconds()), // 24 hours
 		"/",                         // path
 		"",                          // domain (empty for current domain)
-		false,                       // secure (set to true in production with HTTPS)
-		true,                        // httpOnly
+		h.cookieSecure,
+		true, // httpOnly
 	)
 
 	c.JSON(http.StatusOK, gin.H{
@@ -74,11 +76,11 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	c.SetCookie(
 		middleware.AuthCookieName,
 		"",
-		-1,    // MaxAge: -1 means delete immediately
-		"/",   // path
-		"",    // domain
-		false, // secure
-		true,  // httpOnly
+		-1,  // MaxAge: -1 means delete immediately
+		"/", // path
+		"",  // domain
+		h.cookieSecure,
+		true, // httpOnly
 	)
 
 	c.JSON(http.StatusOK, gin.H{"message": "logged out successfully"})

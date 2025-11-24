@@ -18,6 +18,8 @@ type Config struct {
 	DatabasePort     string
 	DatabaseName     string
 	JWTSecret        string
+	CORSOrigin       string
+	CookieSecure     bool
 }
 
 func LoadConfig() *Config {
@@ -42,6 +44,8 @@ func LoadConfig() *Config {
 		DatabasePort:     dbPort,
 		DatabaseName:     dbName,
 		JWTSecret:        getEnv("JWT_SECRET", "your-secret-key"),
+		CORSOrigin:       getEnv("CORS_ORIGIN", "*"),
+		CookieSecure:     getEnv("COOKIE_SECURE", "false") == "true",
 	}
 }
 
