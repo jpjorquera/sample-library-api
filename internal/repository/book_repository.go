@@ -5,6 +5,7 @@ import (
 	"library/internal/domain"
 	"library/internal/repository/mapper"
 	"library/internal/repository/model"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -113,11 +114,23 @@ func (r *bookRepository) Delete(id uint) error {
 }
 
 func (r *bookRepository) CountActiveLoans(bookID uint) (int, error) {
-	var count int64
+	now := time.Now()
 	err := r.db.Model(&model.Loan{}).
+		Where("book_id = ?", bookID).
+		Where("loan_type = ?", model.LoanTypeReserve).
+		Where("returned_date IS NULL").
+		Where("due_date < ?", now).
+		Update("returned_date", now).Error
+	if err != nil {
+		return 0, err
+	}
+
+	var count int64
+	err = r.db.Model(&model.Loan{}).
 		Where("book_id = ?", bookID).
 		Where("loan_type IN ?", []model.LoanType{model.LoanTypeBorrow, model.LoanTypeReserve}).
 		Where("returned_date IS NULL").
+		Where("due_date >= ?", now). // Only count non-expired loans
 		Count(&count).Error
 	if err != nil {
 		return 0, err
