@@ -105,9 +105,95 @@ func (h *BookHandler) DeleteBook(c *gin.Context) {
 	})
 }
 
+func (h *BookHandler) ReserveBook(c *gin.Context) {
+	bookIDParam := c.Param("id")
+	bookID, err := strconv.ParseUint(bookIDParam, 10, 32)
+	if err != nil {
+		ErrBadRequest.Respond(c)
+		return
+	}
+
+	// Get user ID from context (set by auth middleware)
+	userID, exists := c.Get(middleware.UserIDKey)
+	if !exists {
+		ErrUnauthorized.Respond(c)
+		return
+	}
+
+	userIDUint, ok := userID.(uint)
+	if !ok {
+		ErrServer.Respond(c)
+		return
+	}
+
+	loan, err := h.bookService.ReserveBook(uint(bookID), userIDUint)
+	if err != nil {
+		if err == service.ErrNotFound {
+			ErrNotFound.Respond(c)
+			return
+		}
+		if err == service.ErrNoAvailableCopies ||
+			err == service.ErrAlreadyHasLoan ||
+			err == service.ErrNoInventoryTracking {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		ErrServer.Respond(c)
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"loan": loan,
+	})
+}
+
+func (h *BookHandler) LoanBook(c *gin.Context) {
+	bookIDParam := c.Param("id")
+	bookID, err := strconv.ParseUint(bookIDParam, 10, 32)
+	if err != nil {
+		ErrBadRequest.Respond(c)
+		return
+	}
+
+	// Get user ID from context (set by auth middleware)
+	userID, exists := c.Get(middleware.UserIDKey)
+	if !exists {
+		ErrUnauthorized.Respond(c)
+		return
+	}
+
+	userIDUint, ok := userID.(uint)
+	if !ok {
+		ErrServer.Respond(c)
+		return
+	}
+
+	loan, err := h.bookService.LoanBook(uint(bookID), userIDUint)
+	if err != nil {
+		if err == service.ErrNotFound {
+			ErrNotFound.Respond(c)
+			return
+		}
+		if err == service.ErrNoAvailableCopies ||
+			err == service.ErrAlreadyHasActiveLoan ||
+			err == service.ErrNoInventoryTracking {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		ErrServer.Respond(c)
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"loan": loan,
+	})
+}
+
 func RegisterBookRoutes(api *gin.RouterGroup, bookHandler *BookHandler, rbacService service.RBACService) {
 	api.GET("/books", middleware.RequireAccess(rbacService, "view_books"), bookHandler.GetAllBooks)
 	api.POST("/books", middleware.RequireAccess(rbacService, "create_book"), bookHandler.CreateBook)
 	api.PUT("/books/:id", middleware.RequireAccess(rbacService, "update_book"), bookHandler.UpdateBook)
 	api.DELETE("/books/:id", middleware.RequireAccess(rbacService, "delete_book"), bookHandler.DeleteBook)
+	api.POST("/books/:id/reserve", middleware.RequireAccess(rbacService, "reserve_book"), bookHandler.ReserveBook)
+	api.POST("/books/:id/loan", middleware.RequireAccess(rbacService, "loan_book"), bookHandler.LoanBook)
 }

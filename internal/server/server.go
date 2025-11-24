@@ -27,11 +27,12 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
 	bookRepo := repository.NewBookRepository(db)
+	loanRepo := repository.NewLoanRepository(db)
 	rbacRepo := repository.NewRBACRepository(db)
 
 	// Initialize services
 	userService := service.NewUserService(userRepo)
-	bookService := service.NewBookService(bookRepo)
+	bookService := service.NewBookService(bookRepo, loanRepo)
 	rbacService := service.NewRBACService(rbacRepo)
 	jwtService := service.NewJWTService(cfg.JWTSecret)
 

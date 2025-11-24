@@ -16,8 +16,9 @@ func (e APIError) Respond(c *gin.Context) {
 }
 
 var (
-	ErrBadRequest = APIError{Message: "invalid request", Code: http.StatusBadRequest}
-	ErrNotFound   = APIError{Message: "resource not found", Code: http.StatusNotFound}
-	ErrServer     = APIError{Message: "internal server error", Code: http.StatusInternalServerError}
-	ErrUpstream   = APIError{Message: "upstream service unavailable", Code: http.StatusBadGateway}
+	ErrBadRequest  = APIError{Message: "invalid request", Code: http.StatusBadRequest}
+	ErrUnauthorized = APIError{Message: "unauthorized", Code: http.StatusUnauthorized}
+	ErrNotFound    = APIError{Message: "resource not found", Code: http.StatusNotFound}
+	ErrServer      = APIError{Message: "internal server error", Code: http.StatusInternalServerError}
+	ErrUpstream    = APIError{Message: "upstream service unavailable", Code: http.StatusBadGateway}
 )

@@ -3,6 +3,7 @@ package service
 import (
 	"library/internal/domain"
 	"library/internal/repository"
+	"time"
 )
 
 type BookService interface {
@@ -10,14 +11,20 @@ type BookService interface {
 	CreateBook(book *domain.Book) (*domain.Book, error)
 	UpdateBook(book *domain.Book) (*domain.Book, error)
 	DeleteBook(id uint) error
+	ReserveBook(bookID, userID uint) (*domain.Loan, error)
+	LoanBook(bookID, userID uint) (*domain.Loan, error)
 }
 
 type bookService struct {
 	bookRepo repository.BookRepository
+	loanRepo repository.LoanRepository
 }
 
-func NewBookService(bookRepo repository.BookRepository) BookService {
-	return &bookService{bookRepo: bookRepo}
+func NewBookService(bookRepo repository.BookRepository, loanRepo repository.LoanRepository) BookService {
+	return &bookService{
+		bookRepo: bookRepo,
+		loanRepo: loanRepo,
+	}
 }
 
 func (s *bookService) GetAllBooks() ([]domain.Book, error) {
@@ -27,17 +34,11 @@ func (s *bookService) GetAllBooks() ([]domain.Book, error) {
 	}
 
 	for i := range books {
-		if books[i].TotalCopies != nil {
-			activeLoans, err := s.bookRepo.CountActiveLoans(books[i].ID)
-			if err != nil {
-				return nil, ErrDatabase
-			}
-			availableCopies := *books[i].TotalCopies - activeLoans
-			if availableCopies < 0 {
-				availableCopies = 0
-			}
-			books[i].AvailableCopies = &availableCopies
+		activeLoans, err := s.bookRepo.CountActiveLoans(books[i].ID)
+		if err != nil {
+			return nil, ErrDatabase
 		}
+		books[i].AvailableCopies = calculateAvailableCopies(books[i].TotalCopies, activeLoans)
 	}
 
 	return books, nil
@@ -49,23 +50,16 @@ func (s *bookService) CreateBook(book *domain.Book) (*domain.Book, error) {
 		return nil, ErrDatabase
 	}
 
-	if createdBook.TotalCopies != nil {
-		activeLoans, err := s.bookRepo.CountActiveLoans(createdBook.ID)
-		if err != nil {
-			return nil, ErrDatabase
-		}
-		availableCopies := *createdBook.TotalCopies - activeLoans
-		if availableCopies < 0 {
-			availableCopies = 0
-		}
-		createdBook.AvailableCopies = &availableCopies
+	activeLoans, err := s.bookRepo.CountActiveLoans(createdBook.ID)
+	if err != nil {
+		return nil, ErrDatabase
 	}
+	createdBook.AvailableCopies = calculateAvailableCopies(createdBook.TotalCopies, activeLoans)
 
 	return createdBook, nil
 }
 
 func (s *bookService) UpdateBook(book *domain.Book) (*domain.Book, error) {
-	// Check if book exists
 	_, err := s.bookRepo.FindByID(book.ID)
 	if err != nil {
 		if err == repository.ErrNotFound {
@@ -79,23 +73,16 @@ func (s *bookService) UpdateBook(book *domain.Book) (*domain.Book, error) {
 		return nil, ErrDatabase
 	}
 
-	if updatedBook.TotalCopies != nil {
-		activeLoans, err := s.bookRepo.CountActiveLoans(updatedBook.ID)
-		if err != nil {
-			return nil, ErrDatabase
-		}
-		availableCopies := *updatedBook.TotalCopies - activeLoans
-		if availableCopies < 0 {
-			availableCopies = 0
-		}
-		updatedBook.AvailableCopies = &availableCopies
+	activeLoans, err := s.bookRepo.CountActiveLoans(updatedBook.ID)
+	if err != nil {
+		return nil, ErrDatabase
 	}
+	updatedBook.AvailableCopies = calculateAvailableCopies(updatedBook.TotalCopies, activeLoans)
 
 	return updatedBook, nil
 }
 
 func (s *bookService) DeleteBook(id uint) error {
-	// Check if book exists
 	_, err := s.bookRepo.FindByID(id)
 	if err != nil {
 		if err == repository.ErrNotFound {
@@ -109,4 +96,109 @@ func (s *bookService) DeleteBook(id uint) error {
 		return ErrDatabase
 	}
 	return nil
+}
+
+func (s *bookService) ReserveBook(bookID, userID uint) (*domain.Loan, error) {
+	book, err := validateBookExists(s.bookRepo, bookID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := validateBookHasInventory(book); err != nil {
+		return nil, err
+	}
+
+	activeLoans, err := s.bookRepo.CountActiveLoans(bookID)
+	if err != nil {
+		return nil, ErrDatabase
+	}
+	if err := validateBookHasAvailableCopies(book, activeLoans); err != nil {
+		return nil, err
+	}
+
+	_, err = checkExistingLoan(s.loanRepo, bookID, userID)
+	if err == nil {
+		return nil, ErrAlreadyHasLoan
+	}
+	if err != repository.ErrNotFound {
+		return nil, err
+	}
+
+	// Create reservation (1 hour duration)
+	now := time.Now()
+	loan := &domain.Loan{
+		BookID:    bookID,
+		UserID:    userID,
+		LoanType:  "reserve",
+		StartDate: now,
+		DueDate:   now.Add(1 * time.Hour),
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+
+	createdLoan, err := s.loanRepo.Create(loan)
+	if err != nil {
+		return nil, ErrDatabase
+	}
+
+	return createdLoan, nil
+}
+
+func (s *bookService) LoanBook(bookID, userID uint) (*domain.Loan, error) {
+	book, err := validateBookExists(s.bookRepo, bookID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := validateBookHasInventory(book); err != nil {
+		return nil, err
+	}
+
+	activeLoans, err := s.bookRepo.CountActiveLoans(bookID)
+	if err != nil {
+		return nil, ErrDatabase
+	}
+	if err := validateBookHasAvailableCopies(book, activeLoans); err != nil {
+		return nil, err
+	}
+
+	existingLoan, err := checkExistingLoan(s.loanRepo, bookID, userID)
+	if err == nil {
+		// If it's a reservation, convert it to a loan
+		if existingLoan.LoanType == "reserve" {
+			now := time.Now()
+			existingLoan.LoanType = "borrow"
+			existingLoan.StartDate = now
+			existingLoan.DueDate = now.Add(2 * 24 * time.Hour)
+			existingLoan.UpdatedAt = now
+			updatedLoan, err := s.loanRepo.Update(existingLoan)
+			if err != nil {
+				return nil, ErrDatabase
+			}
+			return updatedLoan, nil
+		}
+		return nil, ErrAlreadyHasActiveLoan
+	}
+	if err != repository.ErrNotFound {
+		return nil, err
+	}
+
+	// Create new loan (2 days duration)
+	now := time.Now()
+	loan := &domain.Loan{
+		BookID:    bookID,
+		UserID:    userID,
+		LoanType:  "borrow",
+		StartDate: now,
+		DueDate:   now.Add(2 * 24 * time.Hour),
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+
+	createdLoan, err := s.loanRepo.Create(loan)
+	if err != nil {
+		return nil, ErrDatabase
+	}
+
+	return createdLoan, nil
 }
