@@ -6,7 +6,4 @@ func RegisterHealthRoutes(r *gin.Engine) {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
-	r.GET("/", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok"})
-	})
 }

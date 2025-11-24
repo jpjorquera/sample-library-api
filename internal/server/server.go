@@ -7,6 +7,8 @@ import (
 	"library/internal/middleware"
 	"library/internal/repository"
 	"library/internal/service"
+	"net/http"
+	"path/filepath"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -60,6 +62,33 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	protectedAPI.Use(middleware.AuthMiddleware(jwtService))
 	handler.RegisterUserRoutes(protectedAPI, userHandler, rbacService)
 	handler.RegisterBookRoutes(protectedAPI, bookHandler, rbacService)
+
+	publicDir := cfg.PublicDir
+	if publicDir == "" {
+		publicDir = "public"
+	}
+
+	r.Static("/assets", filepath.Join(publicDir, "assets"))
+
+	r.GET("/", func(c *gin.Context) {
+		c.File(filepath.Join(publicDir, "index.html"))
+	})
+
+	r.NoRoute(func(c *gin.Context) {
+		path := c.Request.URL.Path
+		// Return JSON 404 for API routes
+		if len(path) >= 4 && path[:4] == "/api" {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+		// Return 404 for missing assets
+		if len(path) >= 7 && path[:7] == "/assets" {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.File(filepath.Join(publicDir, "index.html"))
+	})
 
 	return &Server{
 		engine: r,

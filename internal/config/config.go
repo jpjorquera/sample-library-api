@@ -21,6 +21,7 @@ type Config struct {
 	JWTSecret        string
 	CORSOrigin       string
 	CookieSecure     bool
+	PublicDir        string
 }
 
 func LoadConfig() *Config {
@@ -46,6 +47,7 @@ func LoadConfig() *Config {
 			JWTSecret:        getEnv("JWT_SECRET", "your-secret-key"),
 			CORSOrigin:       getEnv("CORS_ORIGIN", "*"),
 			CookieSecure:     getEnv("COOKIE_SECURE", "false") == "true",
+			PublicDir:        getEnv("PUBLIC_DIR", "public"),
 		}
 	}
 
@@ -70,6 +72,7 @@ func LoadConfig() *Config {
 		JWTSecret:        getEnv("JWT_SECRET", "your-secret-key"),
 		CORSOrigin:       getEnv("CORS_ORIGIN", "*"),
 		CookieSecure:     getEnv("COOKIE_SECURE", "false") == "true",
+		PublicDir:        getEnv("PUBLIC_DIR", "public"),
 	}
 }
 
