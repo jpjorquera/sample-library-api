@@ -35,15 +35,22 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	rbacService := service.NewRBACService(rbacRepo)
 	jwtService := service.NewJWTService(cfg.JWTSecret)
 
-	api := r.Group("/api")
-	api.Use(middleware.AuthMiddleware(jwtService))
-
-	// Initialize handlers and register API routes
+	// Initialize handlers
+	authHandler := handler.NewAuthHandler(userService, jwtService)
 	userHandler := handler.NewUserHandler(userService)
-	handler.RegisterUserRoutes(api, userHandler, rbacService)
-
 	bookHandler := handler.NewBookHandler(bookService)
-	handler.RegisterBookRoutes(api, bookHandler, rbacService)
+
+	// Public routes (no auth required)
+	publicAPI := r.Group("/api")
+	publicAPI.POST("/login", authHandler.Login)
+	publicAPI.POST("/logout", authHandler.Logout)
+	publicAPI.GET("/users", userHandler.GetUsersWithRoles)
+
+	// Protected API routes (require auth)
+	protectedAPI := r.Group("/api")
+	protectedAPI.Use(middleware.AuthMiddleware(jwtService))
+	handler.RegisterUserRoutes(protectedAPI, userHandler, rbacService)
+	handler.RegisterBookRoutes(protectedAPI, bookHandler, rbacService)
 
 	return &Server{
 		engine: r,

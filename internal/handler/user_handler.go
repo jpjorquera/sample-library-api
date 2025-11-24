@@ -13,7 +13,9 @@ type UserHandler struct {
 }
 
 func NewUserHandler(userService service.UserService) *UserHandler {
-	return &UserHandler{userService: userService}
+	return &UserHandler{
+		userService: userService,
+	}
 }
 
 func (h *UserHandler) GetUsersWithRoles(c *gin.Context) {

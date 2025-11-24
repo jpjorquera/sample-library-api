@@ -7,6 +7,7 @@ import (
 
 type UserService interface {
 	GetUsersWithRoles() ([]domain.User, error)
+	GetUserByID(id uint) (*domain.User, error)
 }
 
 type userService struct {
@@ -23,4 +24,15 @@ func (s *userService) GetUsersWithRoles() ([]domain.User, error) {
 		return nil, ErrDatabase
 	}
 	return users, nil
+}
+
+func (s *userService) GetUserByID(id uint) (*domain.User, error) {
+	user, err := s.userRepo.FindByIDWithRole(id)
+	if err != nil {
+		if err == repository.ErrUserNotFound {
+			return nil, ErrNotFound
+		}
+		return nil, ErrDatabase
+	}
+	return user, nil
 }

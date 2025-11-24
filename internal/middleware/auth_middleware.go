@@ -11,33 +11,29 @@ import (
 const (
 	AuthorizationHeader = "Authorization"
 	BearerPrefix        = "Bearer "
+	AuthCookieName      = "auth_token"
 )
 
 func AuthMiddleware(jwtService service.JWTService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Get token from Authorization header
-		authHeader := c.GetHeader(AuthorizationHeader)
+		var tokenString string
+
+		cookieToken, err := c.Cookie(AuthCookieName)
+		if err == nil && cookieToken != "" {
+			tokenString = cookieToken
+		} else {
+			authHeader := c.GetHeader(AuthorizationHeader)
+			if authHeader != "" && strings.HasPrefix(authHeader, BearerPrefix) {
+				tokenString = strings.TrimPrefix(authHeader, BearerPrefix)
+			}
+		}
 
 		// If no token provided, set guest context (allows guest access)
-		if authHeader == "" {
+		if tokenString == "" {
 			c.Set(UserIDKey, uint(0))
 			c.Set(UserRoleKey, GuestRole)
 			c.Set(UserNameKey, "Guest")
 			c.Next()
-			return
-		}
-
-		// Extract token from "Bearer <token>" format
-		if !strings.HasPrefix(authHeader, BearerPrefix) {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid authorization header format"})
-			c.Abort()
-			return
-		}
-
-		tokenString := strings.TrimPrefix(authHeader, BearerPrefix)
-		if tokenString == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "token not provided"})
-			c.Abort()
 			return
 		}
 
