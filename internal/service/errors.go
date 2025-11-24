@@ -13,4 +13,5 @@ var (
 	ErrAlreadyReturned       = errors.New("loan already returned")
 	ErrOnlyBorrowedCanBeLent = errors.New("only borrowed books can be lent")
 	ErrCannotLendToSelf      = errors.New("cannot lend book to yourself")
+	ErrCannotReduceInventory = errors.New("cannot reduce inventory below the number of borrowed or reserved books")
 )

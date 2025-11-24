@@ -68,6 +68,17 @@ func (s *bookService) UpdateBook(book *domain.Book) (*domain.Book, error) {
 		return nil, ErrDatabase
 	}
 
+	if book.TotalCopies != nil {
+		activeLoans, err := s.bookRepo.CountActiveLoans(book.ID)
+		if err != nil {
+			return nil, ErrDatabase
+		}
+
+		if *book.TotalCopies < activeLoans {
+			return nil, ErrCannotReduceInventory
+		}
+	}
+
 	updatedBook, err := s.bookRepo.Update(book)
 	if err != nil {
 		return nil, ErrDatabase

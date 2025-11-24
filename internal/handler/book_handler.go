@@ -73,6 +73,10 @@ func (h *BookHandler) UpdateBook(c *gin.Context) {
 			ErrNotFound.Respond(c)
 			return
 		}
+		if err == service.ErrCannotReduceInventory {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		ErrServer.Respond(c)
 		return
 	}
