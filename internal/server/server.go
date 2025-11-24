@@ -33,12 +33,13 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	// Initialize services
 	userService := service.NewUserService(userRepo)
 	bookService := service.NewBookService(bookRepo, loanRepo)
+	loanService := service.NewLoanService(loanRepo)
 	rbacService := service.NewRBACService(rbacRepo)
 	jwtService := service.NewJWTService(cfg.JWTSecret)
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(userService, jwtService)
-	userHandler := handler.NewUserHandler(userService)
+	userHandler := handler.NewUserHandler(userService, loanService)
 	bookHandler := handler.NewBookHandler(bookService)
 
 	// Public routes (no auth required)

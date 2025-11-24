@@ -12,6 +12,7 @@ type LoanRepository interface {
 	Create(loan *domain.Loan) (*domain.Loan, error)
 	FindActiveLoanByBookAndUser(bookID, userID uint) (*domain.Loan, error)
 	FindByID(id uint) (*domain.Loan, error)
+	FindByUserID(userID uint) ([]domain.Loan, error)
 	Update(loan *domain.Loan) (*domain.Loan, error)
 }
 
@@ -62,6 +63,19 @@ func (r *loanRepository) FindByID(id uint) (*domain.Loan, error) {
 	return mapper.ToDomainLoan(&loanModel), nil
 }
 
+func (r *loanRepository) FindByUserID(userID uint) ([]domain.Loan, error) {
+	var loanModels []model.Loan
+	err := r.db.Model(&model.Loan{}).
+		Where(&model.Loan{UserID: userID}).
+		Order("created_at DESC").
+		Find(&loanModels).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return mapper.ToDomainLoans(loanModels), nil
+}
+
 func (r *loanRepository) Update(loan *domain.Loan) (*domain.Loan, error) {
 	loanModel := mapper.ToModelLoan(loan)
 	err := r.db.Model(&model.Loan{}).Where("id = ?", loan.ID).Updates(loanModel).Error
@@ -77,4 +91,3 @@ func (r *loanRepository) Update(loan *domain.Loan) (*domain.Loan, error) {
 
 	return mapper.ToDomainLoan(&updatedModel), nil
 }
-
