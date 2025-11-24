@@ -4,7 +4,6 @@ import "errors"
 
 var (
 	ErrNotFound              = errors.New("record not found")
-	ErrExternalAPI           = errors.New("failed to connect to upstream service")
 	ErrDatabase              = errors.New("database failure")
 	ErrForbidden             = errors.New("forbidden")
 	ErrNoAvailableCopies     = errors.New("no available copies")
