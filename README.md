@@ -71,7 +71,22 @@ The application automatically loads environment variables from the `.env` file i
 
 The `.env` file is git-ignored. Make sure to copy `.env.template` to `.env` and configure it with your local database credentials.
 
-## Local JWT Testing with Nginx
+### 🧪 Running tests
+
+All tests can be run using the standard Go tooling. From the project root:
+
+```bash
+# Run all tests
+go test ./...
+
+# Run with verbose output
+go test -v ./...
+
+# Run tests with coverage
+go test ./... -cover
+```
+
+## Local Development with Nginx
 
 For testing JWT authentication locally, you can use the provided nginx configuration file to set up a reverse proxy. This configuration proxies both the frontend (Vite dev server) and backend API to the same domain (`http://library`), which is useful for testing how the application behaves behind a proxy and for simulating production-like environments.
 
