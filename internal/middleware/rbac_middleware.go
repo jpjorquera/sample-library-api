@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"fmt"
 	"library/internal/service"
 	"net/http"
 
@@ -31,8 +30,6 @@ func RequireAccess(rbacService service.RBACService, accessName string) gin.Handl
 			return
 		}
 
-		fmt.Println("role", role)
-		fmt.Println("accessName", accessName)
 		hasAccess, err := rbacService.HasRoleAccess(role, accessName)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to check access"})

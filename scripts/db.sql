@@ -121,8 +121,12 @@ INSERT INTO library.access (access_name) VALUES
     ('create_book'),
     ('update_book'),
     ('delete_book'),
-    ('view_loans'),
-    ('return_loan')
+    ('view_books'),
+    ('view_own_book_loans'),
+    ('reserve_book'),
+    ('loan_book'),
+    ('lend_own_book'),
+    ('return_own_loan')
 ON CONFLICT (access_name) DO NOTHING;
 
 -- Assign access permissions to roles
@@ -132,12 +136,23 @@ INSERT INTO library.role_access (role_id, access_id) VALUES
     ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'create_book')),
     ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'update_book')),
     ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'delete_book')),
-    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'view_loans'))
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'view_books')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'view_own_book_loans')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'reserve_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'loan_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'lend_own_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'librarian'), (SELECT id FROM library.access WHERE access_name = 'return_own_loan'))
 ON CONFLICT (role_id, access_id) DO NOTHING;
 
 -- User gets limited permissions
 INSERT INTO library.role_access (role_id, access_id) VALUES
-    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'view_users'))
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'view_users')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'view_books')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'view_own_book_loans')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'reserve_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'loan_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'lend_own_book')),
+    ((SELECT id FROM library.roles WHERE role_name = 'user'), (SELECT id FROM library.access WHERE access_name = 'return_own_loan'))
 ON CONFLICT (role_id, access_id) DO NOTHING;
 
 -- Guest gets minimal permissions (for public routes)

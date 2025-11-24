@@ -26,10 +26,12 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
+	bookRepo := repository.NewBookRepository(db)
 	rbacRepo := repository.NewRBACRepository(db)
 
 	// Initialize services
 	userService := service.NewUserService(userRepo)
+	bookService := service.NewBookService(bookRepo)
 	rbacService := service.NewRBACService(rbacRepo)
 	jwtService := service.NewJWTService(cfg.JWTSecret)
 
@@ -39,6 +41,9 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	// Initialize handlers and register API routes
 	userHandler := handler.NewUserHandler(userService)
 	handler.RegisterUserRoutes(api, userHandler, rbacService)
+
+	bookHandler := handler.NewBookHandler(bookService)
+	handler.RegisterBookRoutes(api, bookHandler, rbacService)
 
 	return &Server{
 		engine: r,
