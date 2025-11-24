@@ -89,3 +89,27 @@ CREATE TABLE library.role_access (
     CONSTRAINT fk_role_access_role FOREIGN KEY (role_id) REFERENCES library.roles(id) ON DELETE CASCADE,
     CONSTRAINT fk_role_access_access FOREIGN KEY (access_id) REFERENCES library.access(id) ON DELETE CASCADE
 );
+
+-- Insert mock data
+INSERT INTO library.roles (role_name) VALUES
+    ('librarian'),
+    ('user')
+ON CONFLICT (role_name) DO NOTHING;
+
+INSERT INTO library.users (name, email, role_id) VALUES
+    ('Ana Bibliotecaria', 'admin@lib.com', (SELECT id FROM library.roles WHERE role_name = 'librarian')),
+    ('Carlos Lector', 'carlos@user.com', (SELECT id FROM library.roles WHERE role_name = 'user')),
+    ('Maria Estudiante', 'maria@user.com', (SELECT id FROM library.roles WHERE role_name = 'user'))
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO library.books (title, author, cover) VALUES
+    ('Cien Años de Soledad', 'Gabriel García Márquez', 'https://picsum.photos/seed/macondo/300/450'),
+    ('1984', 'George Orwell', 'https://picsum.photos/seed/1984/300/450'),
+    ('El Principito', 'Antoine de Saint-Exupéry', 'https://picsum.photos/seed/princ/300/450')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO library.inventory (book_id, quantity) VALUES
+    ((SELECT id FROM library.books WHERE title = 'Cien Años de Soledad'), 3),
+    ((SELECT id FROM library.books WHERE title = '1984'), 2),
+    ((SELECT id FROM library.books WHERE title = 'El Principito'), 5)
+ON CONFLICT (book_id) DO NOTHING;
