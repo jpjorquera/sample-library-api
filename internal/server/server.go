@@ -44,7 +44,6 @@ func NewServer(cfg *config.Config, db *gorm.DB) *Server {
 	publicAPI := r.Group("/api")
 	publicAPI.POST("/login", authHandler.Login)
 	publicAPI.POST("/logout", authHandler.Logout)
-	publicAPI.GET("/users", userHandler.GetUsersWithRoles)
 
 	// Protected API routes (require auth)
 	protectedAPI := r.Group("/api")

@@ -25,6 +25,21 @@ func (s *bookService) GetAllBooks() ([]domain.Book, error) {
 	if err != nil {
 		return nil, ErrDatabase
 	}
+
+	for i := range books {
+		if books[i].TotalCopies != nil {
+			activeLoans, err := s.bookRepo.CountActiveLoans(books[i].ID)
+			if err != nil {
+				return nil, ErrDatabase
+			}
+			availableCopies := *books[i].TotalCopies - activeLoans
+			if availableCopies < 0 {
+				availableCopies = 0
+			}
+			books[i].AvailableCopies = &availableCopies
+		}
+	}
+
 	return books, nil
 }
 
@@ -33,6 +48,19 @@ func (s *bookService) CreateBook(book *domain.Book) (*domain.Book, error) {
 	if err != nil {
 		return nil, ErrDatabase
 	}
+
+	if createdBook.TotalCopies != nil {
+		activeLoans, err := s.bookRepo.CountActiveLoans(createdBook.ID)
+		if err != nil {
+			return nil, ErrDatabase
+		}
+		availableCopies := *createdBook.TotalCopies - activeLoans
+		if availableCopies < 0 {
+			availableCopies = 0
+		}
+		createdBook.AvailableCopies = &availableCopies
+	}
+
 	return createdBook, nil
 }
 
@@ -50,6 +78,19 @@ func (s *bookService) UpdateBook(book *domain.Book) (*domain.Book, error) {
 	if err != nil {
 		return nil, ErrDatabase
 	}
+
+	if updatedBook.TotalCopies != nil {
+		activeLoans, err := s.bookRepo.CountActiveLoans(updatedBook.ID)
+		if err != nil {
+			return nil, ErrDatabase
+		}
+		availableCopies := *updatedBook.TotalCopies - activeLoans
+		if availableCopies < 0 {
+			availableCopies = 0
+		}
+		updatedBook.AvailableCopies = &availableCopies
+	}
+
 	return updatedBook, nil
 }
 

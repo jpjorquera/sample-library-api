@@ -10,7 +10,7 @@ func ToDomainBook(m *model.Book) *domain.Book {
 		return nil
 	}
 
-	return &domain.Book{
+	book := &domain.Book{
 		ID:        m.ID,
 		Title:     m.Title,
 		Author:    m.Author,
@@ -19,6 +19,13 @@ func ToDomainBook(m *model.Book) *domain.Book {
 		CreatedAt: m.CreatedAt,
 		UpdatedAt: m.UpdatedAt,
 	}
+
+	if m.Inventory != nil {
+		totalCopies := m.Inventory.Quantity
+		book.TotalCopies = &totalCopies
+	}
+
+	return book
 }
 
 func ToDomainBooks(models []model.Book) []domain.Book {

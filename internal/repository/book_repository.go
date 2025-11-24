@@ -17,6 +17,7 @@ type BookRepository interface {
 	Create(book *domain.Book) (*domain.Book, error)
 	Update(book *domain.Book) (*domain.Book, error)
 	Delete(id uint) error
+	CountActiveLoans(bookID uint) (int, error)
 }
 
 type bookRepository struct {
@@ -29,7 +30,7 @@ func NewBookRepository(db *gorm.DB) BookRepository {
 
 func (r *bookRepository) FindAll() ([]domain.Book, error) {
 	var bookModels []model.Book
-	err := r.db.Find(&bookModels).Error
+	err := r.db.Preload("Inventory").Find(&bookModels).Error
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +40,7 @@ func (r *bookRepository) FindAll() ([]domain.Book, error) {
 
 func (r *bookRepository) FindByID(id uint) (*domain.Book, error) {
 	var bookModel model.Book
-	err := r.db.First(&bookModel, id).Error
+	err := r.db.Preload("Inventory").First(&bookModel, id).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, ErrNotFound
@@ -57,6 +58,23 @@ func (r *bookRepository) Create(book *domain.Book) (*domain.Book, error) {
 		return nil, err
 	}
 
+	if book.TotalCopies != nil {
+		var inventory model.Inventory
+		err = r.db.FirstOrCreate(&inventory, model.Inventory{BookID: bookModel.ID}).Error
+		if err != nil {
+			return nil, err
+		}
+		inventory.Quantity = *book.TotalCopies
+		err = r.db.Save(&inventory).Error
+		if err != nil {
+			return nil, err
+		}
+		err = r.db.Preload("Inventory").First(&bookModel, bookModel.ID).Error
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	return mapper.ToDomainBook(bookModel), nil
 }
 
@@ -67,8 +85,21 @@ func (r *bookRepository) Update(book *domain.Book) (*domain.Book, error) {
 		return nil, err
 	}
 
+	if book.TotalCopies != nil {
+		var inventory model.Inventory
+		err = r.db.FirstOrCreate(&inventory, model.Inventory{BookID: book.ID}).Error
+		if err != nil {
+			return nil, err
+		}
+		inventory.Quantity = *book.TotalCopies
+		err = r.db.Save(&inventory).Error
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	updatedModel := model.Book{}
-	err = r.db.First(&updatedModel, book.ID).Error
+	err = r.db.Preload("Inventory").First(&updatedModel, book.ID).Error
 	if err != nil {
 		return nil, err
 	}
@@ -79,4 +110,17 @@ func (r *bookRepository) Update(book *domain.Book) (*domain.Book, error) {
 func (r *bookRepository) Delete(id uint) error {
 	err := r.db.Delete(&model.Book{}, id).Error
 	return err
+}
+
+func (r *bookRepository) CountActiveLoans(bookID uint) (int, error) {
+	var count int64
+	err := r.db.Model(&model.Loan{}).
+		Where("book_id = ?", bookID).
+		Where("loan_type IN ?", []model.LoanType{model.LoanTypeBorrow, model.LoanTypeReserve}).
+		Where("returned_date IS NULL").
+		Count(&count).Error
+	if err != nil {
+		return 0, err
+	}
+	return int(count), nil
 }
