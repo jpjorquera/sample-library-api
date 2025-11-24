@@ -6,14 +6,14 @@ import (
 	"library/internal/server"
 	"log"
 
-	"gorm.io/driver/sqlite"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func main() {
 	cfg := config.LoadConfig()
 
-	dbConn, err := gorm.Open(sqlite.Open(""), &gorm.Config{})
+	dbConn, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
 	if err != nil {
 		log.Fatal("failed to connect database:", err)
 	}
